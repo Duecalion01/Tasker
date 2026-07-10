@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="description" content="A mobile-friendly task management application. Manage your tasks with categories, due dates, and offline sync.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Tasker">
+    <title>Tasker - Task Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%236366f1' width='192' height='192'/><text x='96' y='120' font-size='120' font-weight='bold' fill='white' text-anchor='middle' font-family='Arial'>📋</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%236366f1' width='192' height='192' rx='45'/><text x='96' y='120' font-size='120' font-weight='bold' fill='white' text-anchor='middle' font-family='Arial'>📋</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div>
+                    <h1>📋 Tasker</h1>
+                    <p class="subtitle">Manage your tasks efficiently</p>
+                </div>
+                <button id="themeToggle" class="theme-toggle" title="Toggle dark mode">🌙</button>
+            </div>
+        </header>
+
+        <div class="controls">
+            <button id="addTaskBtn" class="btn btn-primary">+ Add Task</button>
+            <div class="controls-row">
+                <button id="shareBtn" class="btn btn-secondary">📤 Share</button>
+                <button id="importBtn" class="btn btn-secondary">📥 Import</button>
+            </div>
+            <div class="filter-section">
+                <select id="categoryFilter" class="filter-select">
+                    <option value="">All Categories</option>
+                </select>
+                <select id="statusFilter" class="filter-select">
+                    <option value="">All Tasks</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Task List -->
+        <main id="taskList" class="task-list">
+            <!-- Tasks will be added here dynamically -->
+        </main>
+
+        <div class="empty-state" id="emptyState">
+            <p>No tasks yet. Click the button above to add one!</p>
+        </div>
+    </div>
+
+    <!-- Add/Edit Task Modal -->
+    <div id="taskModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Task</h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <form id="taskForm">
+                <div class="form-group">
+                    <label for="taskTitle">Task Title *</label>
+                    <input type="text" id="taskTitle" placeholder="Enter task title" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="taskDescription">Description</label>
+                    <textarea id="taskDescription" placeholder="Enter task description"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="taskCategory">Category</label>
+                    <input type="text" id="taskCategory" placeholder="e.g., Work, Personal, Shopping">
+                </div>
+                
+                <div class="form-group">
+                    <label for="taskDueDate">Due Date</label>
+                    <input type="date" id="taskDueDate">
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task Item Template (for reference) -->
+    <template id="taskTemplate">
+        <div class="task-item" data-task-id="">
+            <div class="task-checkbox">
+                <input type="checkbox" class="task-complete-checkbox">
+            </div>
+            <div class="task-content">
+                <h3 class="task-title"></h3>
+                <p class="task-description"></p>
+                <div class="task-meta">
+                    <span class="task-category"></span>
+                    <span class="task-due-date"></span>
+                </div>
+            </div>
+            <div class="task-actions">
+                <button class="btn-icon btn-edit" title="Edit task">✎</button>
+                <button class="btn-icon btn-delete" title="Delete task">🗑</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Share Modal (QR Code) -->
+    <div id="shareModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Share Tasks</h2>
+                <button class="modal-close" id="shareModalClose">&times;</button>
+            </div>
+            <div class="share-content">
+                <div id="qrCodeContainer" class="qr-container"></div>
+                <p class="share-info">Scan this QR code from another device to import your tasks</p>
+                <button id="copyShareLink" class="btn btn-secondary">📋 Copy Share Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Import Tasks</h2>
+                <button class="modal-close" id="importModalClose">&times;</button>
+            </div>
+            <div class="import-content">
+                <div class="import-method">
+                    <h3>Method 1: Paste Share Link</h3>
+                    <textarea id="importLink" placeholder="Paste the share link here..." rows="4"></textarea>
+                    <button id="importFromLink" class="btn btn-primary">Import from Link</button>
+                </div>
+                <div class="import-method">
+                    <h3>Method 2: Upload JSON File</h3>
+                    <input type="file" id="importFile" accept=".json">
+                    <button id="importFromFile" class="btn btn-primary">Import from File</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Register Service Worker for PWA functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then((reg) => {
+                        console.log('Service Worker registered successfully:', reg);
+                    })
+                    .catch((err) => {
+                        console.log('Service Worker registration failed:', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
